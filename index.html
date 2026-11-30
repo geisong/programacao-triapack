@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
 <title>Chão de fábrica · Triapack</title>
-<script>window.APP_VERSAO="20261127171130";</script>
+<script>window.APP_VERSAO="20261130154051";</script>
 <link rel="manifest" href="manifest.webmanifest?v=2">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=2">
 <link rel="apple-touch-icon" sizes="180x180" href="icons/triapack-touch-180.png">
@@ -375,6 +375,8 @@ body.dropping::after{content:"Solte a planilha aqui para atualizar";position:fix
 .fila-l .grip{display:flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:8px;background:var(--surface2);color:var(--muted);font-size:18px;letter-spacing:0!important;cursor:grab;touch-action:none}
 .fila-l .grip:hover{background:var(--accent-soft);color:var(--accent)}
 .print-foot{display:flex;justify-content:flex-end;margin:22px 0 6px}.print-foot button{font-size:13px;padding:6px 12px;min-height:0}.print-foot button svg{width:15px;height:15px}
+.cadtab td{vertical-align:middle}.cad-in{font:inherit;padding:6px 8px;border:1px solid var(--line,#d7dce1);border-radius:8px;background:var(--surface,#fff);max-width:100%}.cadtab td.num .cad-in{text-align:right}
+.cad-add{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 16px}
 .chapa-box{border:1px dashed #e0a800;border-radius:12px;padding:12px;background:#fffbea;display:grid;gap:8px}.chapa-box h3{margin:0;font-size:16px;display:flex;gap:8px;align-items:center}
 .chapa-l li{opacity:.92}.grip.off{cursor:default;background:#fff3bf}.chapabtn{background:#fff3bf!important;color:#8a6100!important;border-color:#e0a800!important;white-space:nowrap}
 .fila-l li.dragging{opacity:1!important;box-shadow:0 10px 24px rgba(0,0,0,.22);border-color:var(--accent);background:var(--surface);position:relative;z-index:5}
@@ -520,7 +522,7 @@ body{touch-action:manipulation;overflow-x:hidden}
 <script>
 (() => {
 "use strict";
-const S = { maquinas:{}, calendario:[], pedidos:[], apont:{}, hist:{}, prodMov:{}, ordem:{}, travas:{}, inicioMaq:{}, paradas:{}, imp:null, loaded:{m:false,c:false,p:false} };
+const S = { maquinas:{}, calendario:[], pedidos:[], apont:{}, hist:{}, prodMov:{}, cad:{}, ordem:{}, travas:{}, inicioMaq:{}, paradas:{}, imp:null, loaded:{m:false,c:false,p:false} };
 let db = null, canEdit = false, canWrite = true, dbState = "loading", local = false;
 const LKEY = "triapack-dados";
 const saveLocal = () => { try { localStorage.setItem(LKEY, JSON.stringify({maquinas:S.maquinas,calendario:S.calendario,pedidos:S.pedidos,apont:S.apont,ordem:S.ordem,travas:S.travas,imp:S.imp})); } catch(e){} };
@@ -2119,6 +2121,7 @@ function viewInicio(){
     <a class="tile" href="#vendas"><span class="ic">${ICO_CHAT}</span><span><b>Vendas</b><small>Quando fica pronto um pedido</small></span></a>
     <a class="tile" href="#gantt"><span class="ic">${ICO_GANTT}</span><span><b>Gantt</b><small>Todas as máquinas, 24 horas</small></span></a>
     <a class="tile" href="#indicadores"><span class="ic">${ICO_DASH}</span><span><b>Tempo real</b><small>O que está sendo produzido agora</small></span></a>
+    <a class="tile" href="#pallets"><span class="ic">${ICO_PAL}</span><span><b>Cálculo de pallets</b><small>${(()=>{ const n = cadL("pallet").length, o = cadL("onda").length; return `${n} pallet${n===1?"":"s"} · ${o} onda${o===1?"":"s"}`; })()}</small></span></a>
     <a class="tile" href="#calendario"><span class="ic">${ICO_CAL}</span><span><b>Calendário</b><small>Dias e turnos de trabalho</small></span></a>
     ${ROUTES.usuarios && typeof ehAdmin==="function" && ehAdmin() ? `<a class="tile" href="#usuarios"><span class="ic">${ICO_USR}</span><span><b>Usuários</b><small>Liberar acesso${(()=>{const n=(usuarios||[]).filter(u=>u.papel==="pendente").length; return n?` · ${n} aguardando`:"";})()}</small></span></a>` : ""}
   </div>`;
@@ -2146,9 +2149,34 @@ function viewProduzidas(){
       </tbody></table></div></section>`; }).join(""); })()
   : `<div class="panel empty"><h2>Nenhuma OP produzida</h2><p class="sub">Quando uma OP for marcada como produzida, ela aparece aqui.</p></div>`}`;
 }
-const ROUTES = {inicio:viewInicio, gantt:viewGantt, vendas:viewVendas, indicadores:viewIndicadores, produzidas:viewProduzidas, sequencia:viewSequencia, consulta:viewConsulta, maquinas:viewMaquinas, calendario:viewCalendario};
+/* ---------- Cálculo de pallets: cadastros (pallets e ondas), em mm ---------- */
+const ICO_PAL = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="12" rx="1"/><path d="M4 9h16M12 3v12M2 19h20M5 15v4M12 15v4M19 15v4"/></svg>`;
+const cadL = tipo => Object.entries(S.cad||{}).filter(([id])=>id.startsWith(tipo+"__")).map(([id,v])=>({id, ...v})).sort((a,b)=>String(a.criado||"").localeCompare(String(b.criado||"")));
+const CAD_EDIT = {}; /* edições recentes valem sobre o que o banco devolve por alguns segundos */
+async function salvarCad(id, v){ S.cad[id] = v; CAD_EDIT[id] = {v, t:Date.now()}; if (db){ try { await db.collection("cadastros").doc(id).set(v); } catch(e){ toast("Não foi possível salvar: "+(e.message||e), true); } } else saveLocal(); }
+async function apagarCad(id){ delete S.cad[id]; render(); if (db){ try { await db.collection("cadastros").doc(id).delete(); } catch(e){ toast("Não foi possível apagar: "+(e.message||e), true); } } else saveLocal(); }
+function viewPallets(){
+  const ro = !canEdit; const pal = cadL("pallet"), ond = cadL("onda");
+  const inp = (id, campo, v, tipo, ph, w) => ro ? esc(v==null?"":String(v).replace(".",",")) : `<input class="cad-in" ${tipo==="n"?`type="number" inputmode="decimal" step="any" min="0"`:`type="text"`} data-cad="${esc(id)}" data-campo="${campo}" value="${esc(v==null?"":v)}" placeholder="${esc(ph||"")}" style="width:${w||100}px">`;
+  const ondasOP = [...new Set(S.pedidos.map(p=>String(p.onda||"").trim().toUpperCase()).filter(Boolean))].filter(t=>!ond.some(o=>String(o.tipo||"").trim().toUpperCase()===t)).sort();
+  return `<div class="head"><div><h1>Cálculo de pallets</h1><p class="sub">Cadastros usados no cálculo. Todas as medidas em milímetros (mm).${ro?" Só o programador altera.":""}</p></div></div>
+  <section class="panel" style="padding:0;margin-bottom:16px"><div class="grp-h"><b>Pallets</b> <span class="sub" style="margin:0">${pal.length} cadastrado${pal.length===1?"":"s"}</span></div>
+    <div class="scroll"><table class="cadtab"><thead><tr><th>Nome</th><th class="num">Largura (L)</th><th class="num">Comprimento (C)</th><th class="num">Altura máxima</th>${ro?"":"<th></th>"}</tr></thead><tbody>
+    ${pal.map(p=>`<tr><td>${inp(p.id,"nome",p.nome,"t","Ex.: PBR",160)}</td><td class="num">${inp(p.id,"larg",p.larg,"n","1000")}</td><td class="num">${inp(p.id,"comp",p.comp,"n","1200")}</td><td class="num">${inp(p.id,"altMax",p.altMax,"n","1500")}</td>${ro?"":`<td><button class="small" data-delcad="${esc(p.id)}" title="Apagar">✕</button></td>`}</tr>`).join("") || `<tr><td colspan="5" class="sub">Nenhum pallet cadastrado.</td></tr>`}
+    </tbody></table></div>${ro?"":`<div class="cad-add"><button class="btn-ico" data-act="novoPallet">+ Adicionar pallet</button></div>`}</section>
+  <section class="panel" style="padding:0;margin-bottom:16px"><div class="grp-h"><b>Ondas</b> <span class="sub" style="margin:0">tipo da onda e espessura da chapa</span></div>
+    <div class="scroll"><table class="cadtab"><thead><tr><th>Tipo da onda</th><th class="num">Espessura (mm)</th><th class="num">Espessura colada (x2)</th>${ro?"":"<th></th>"}</tr></thead><tbody>
+    ${ond.map(o=>`<tr><td>${inp(o.id,"tipo",o.tipo,"t","Ex.: B, C, BC",160)}</td><td class="num">${inp(o.id,"esp",o.esp,"n","3,0")}</td><td class="num mono">${Number(o.esp)>0 ? String(+(Number(o.esp)*2).toFixed(2)).replace(".",",")+" mm" : "—"}</td>${ro?"":`<td><button class="small" data-delcad="${esc(o.id)}" title="Apagar">✕</button></td>`}</tr>`).join("") || `<tr><td colspan="4" class="sub">Nenhuma onda cadastrada.</td></tr>`}
+    </tbody></table></div>${ro?"":`<div class="cad-add"><button class="btn-ico" data-act="novaOnda">+ Adicionar onda</button>${ondasOP.length?` <span class="sub" style="margin:0">Ondas das OPs ainda sem cadastro: ${ondasOP.map(t=>`<button class="small" data-ondaop="${esc(t)}">${esc(t)}</button>`).join(" ")}</span>`:""}</div>`}</section>
+  <section class="panel"><h2 style="margin:0 0 6px">Cálculo</h2><p class="sub" style="margin:0">O cálculo do arranjo (caixas por camada, camadas e total por pallet) entra assim que as regras forem confirmadas. Ele vai usar: medida da caixa, caixa colada (Sim = espessura x 2), onda e o pallet escolhido.</p></section>`;
+}
+const ROUTES = {inicio:viewInicio, gantt:viewGantt, vendas:viewVendas, indicadores:viewIndicadores, produzidas:viewProduzidas, sequencia:viewSequencia, consulta:viewConsulta, maquinas:viewMaquinas, calendario:viewCalendario, pallets:viewPallets};
 function route(){ const h = location.hash.replace("#","").split("/")[0]; return ROUTES[h] ? h : "inicio"; }
+let renderAdiado = false;
 function render(){
+  /* não redesenha a tela de cadastros enquanto um campo está sendo digitado */
+  const ae = document.activeElement; if (ae && ae.classList && ae.classList.contains("cad-in") && document.getElementById("app").contains(ae)){ renderAdiado = true; return; }
+  renderAdiado = false;
   AGC.clear();
   const r = route();
   document.querySelectorAll("#nav a").forEach(a=>a.setAttribute("aria-current", a.getAttribute("href")==="#"+r ? "page" : "false"));
@@ -2165,6 +2193,10 @@ let rt = null; const schedule = () => { clearTimeout(rt); rt = setTimeout(render
 /* ---------- eventos ---------- */
 app.addEventListener("click", async e => {
   const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.act==="novoPallet" && canEdit){ const id = "pallet__"+Date.now().toString(36); await salvarCad(id, {nome:"", larg:null, comp:null, altMax:null, criado:new Date().toISOString()}); render(); const i = app.querySelector(`[data-cad="${id}"][data-campo="nome"]`); if (i) i.focus(); return; }
+  if (b.dataset.act==="novaOnda" && canEdit){ const id = "onda__"+Date.now().toString(36); await salvarCad(id, {tipo:"", esp:null, criado:new Date().toISOString()}); render(); const i = app.querySelector(`[data-cad="${id}"][data-campo="tipo"]`); if (i) i.focus(); return; }
+  if (b.dataset.ondaop && canEdit){ const id = "onda__"+Date.now().toString(36); await salvarCad(id, {tipo:b.dataset.ondaop, esp:null, criado:new Date().toISOString()}); render(); const i = app.querySelector(`[data-cad="${id}"][data-campo="esp"]`); if (i) i.focus(); return; }
+  if (b.dataset.delcad && canEdit){ if (b.dataset.sure){ apagarCad(b.dataset.delcad); return; } b.dataset.sure = "1"; b.textContent = "Apagar?"; b.classList.add("danger"); setTimeout(()=>{ if (b.isConnected){ delete b.dataset.sure; b.textContent = "✕"; b.classList.remove("danger"); } }, 3000); return; }
   if (b.dataset.vtab){ UI.vTab = b.dataset.vtab; render(); return; }
   if (b.dataset.vcli){ UI.vCli = b.dataset.vcli; UI.vSt = ""; UI.vTab = "carteira"; render(); return; }
   if (b.dataset.vcopy){ const t = b.dataset.vcopy; (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(()=>toast("Resposta copiada. Cole no WhatsApp ou e-mail do cliente."), ()=>{ prompt("Copie o texto:", t); }); return; }
@@ -2261,8 +2293,14 @@ document.getElementById("det").addEventListener("click", e => { if (e.target.id=
 document.getElementById("viewer").addEventListener("click", e => { const v=document.getElementById("viewer"); if (e.target.id==="viewer" || (e.target.closest("button")&&e.target.closest("button").dataset.act==="fecharDes")){ v.hidden=true; const b=document.querySelector("#det [data-des]"); if (b) b.focus(); return; } if (e.target.id==="desImg") e.target.classList.toggle("zoom"); });
 app.addEventListener("submit", e => { if (e.target.id==="vcF"){ e.preventDefault(); const i=document.getElementById("vcIn"); vPerguntar(i.value); } });
 app.addEventListener("input", e => { if (e.target.id==="q"){ UI.q=e.target.value; schedule(); } if (e.target.id==="vQ"){ UI.vQ=e.target.value; schedule(); } });
+app.addEventListener("focusout", e => { if (renderAdiado && e.target.classList && e.target.classList.contains("cad-in")) setTimeout(()=>{ const ae = document.activeElement; if (!(ae && ae.classList && ae.classList.contains("cad-in"))) render(); }, 0); });
 app.addEventListener("change", e => {
   const t=e.target;
+  if (t.dataset && t.dataset.cad && canEdit){ const id = t.dataset.cad, c = t.dataset.campo; const v = {...(S.cad[id]||{})};
+    /* lê a linha inteira da tela (evita perder o que foi digitado antes de o banco devolver) */
+    for (const i of app.querySelectorAll(`[data-cad="${CSS.escape(id)}"]`)) v[i.dataset.campo] = i.type==="number" ? (i.value==="" ? null : Number(String(i.value).replace(",","."))) : i.value.trim();
+    if (t.type==="number" && v[c]!=null && !(v[c]>=0)) { toast("Informe um número válido.", true); return; }
+    salvarCad(id, v).then(()=>{ if (c==="esp") render(); }); return; }
   if (t.id==="ini"){ UI.inicio=t.value||null; render(); }
   if (t.id==="iniH" && canEdit && UI.maq){ const h = toMin(t.value); if (h==null) delete S.inicioMaq[UI.maq]; else S.inicioMaq[UI.maq] = {data: UI.inicio || firstDay(), h}; render(); gravarOrdem(UI.maq); }
   if (t.id==="vCli"){ UI.vCli=t.value; render(); }
@@ -2437,6 +2475,7 @@ async function entrar(session){
   db.collection("pedidos").onSnapshot(s=>{ S.pedidos=s.docs.map(x=>({...x.data(), id:x.id})); S.loaded.p=true; done(); }, err);
   db.collection("ordem").onSnapshot(s=>{ const o={}, t={}, im={}, pa={}; s.docs.forEach(x=>{ const v=x.data(); if (v && v.maquina){ o[v.maquina]=v.ids||[]; t[v.maquina]=v.travas||{}; if (v.inicio) im[v.maquina]=v.inicio; if ((v.paradas||[]).length) pa[v.maquina]=v.paradas; } }); S.ordem=o; S.travas=t; S.inicioMaq=im; S.paradas=pa; schedule(); }, ()=>{});
   db.collection("apontamentos").onSnapshot(s=>{ const o={}, h={}; const pm={}; s.docs.forEach(x=>{ if (x.id.startsWith("hist__")) h[x.id]=x.data(); else if (x.id.startsWith("prod__")) pm[x.id]=x.data(); else o[x.id]=x.data(); }); S.apont=o; S.hist=h; S.prodMov=pm; schedule(); }, ()=>{});
+  db.collection("cadastros").onSnapshot(s=>{ const o={}; s.docs.forEach(x=>{ o[x.id]=x.data(); }); if (typeof CAD_EDIT==="object") for (const [k,e] of Object.entries(CAD_EDIT)) if (Date.now()-e.t < 5000) o[k]=e.v; S.cad=o; schedule(); }, ()=>{});
   db.doc("config/importacao").onSnapshot(s=>{ S.imp = s.exists ? s.data() : null; schedule(); }, ()=>{});
 }
 /* ---------- usuários (somente programador) ---------- */
