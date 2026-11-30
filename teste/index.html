@@ -6,7 +6,7 @@
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
 <title>Chão de fábrica · Triapack · TESTE</title>
 <script>window.APP_TESTE=true;</script>
-<script>window.APP_VERSAO="20261130154051";</script>
+<script>window.APP_VERSAO="20261130154710";</script>
 <link rel="icon" type="image/png" sizes="32x32" href="../icons/favicon-32.png?v=2">
 <link rel="apple-touch-icon" sizes="180x180" href="../icons/triapack-touch-180.png">
 <link rel="apple-touch-icon" sizes="167x167" href="../icons/triapack-touch-167.png">
@@ -376,6 +376,10 @@ body.dropping::after{content:"Solte a planilha aqui para atualizar";position:fix
 .fila-l .grip:hover{background:var(--accent-soft);color:var(--accent)}
 .print-foot{display:flex;justify-content:flex-end;margin:22px 0 6px}.print-foot button{font-size:13px;padding:6px 12px;min-height:0}.print-foot button svg{width:15px;height:15px}
 .cadtab td{vertical-align:middle}.cad-in{font:inherit;padding:6px 8px;border:1px solid var(--line,#d7dce1);border-radius:8px;background:var(--surface,#fff);max-width:100%}.cadtab td.num .cad-in{text-align:right}
+.pc-form{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px 14px;margin-bottom:14px}.pc-f{display:grid;gap:4px;font-size:13px;color:var(--muted,#5b6570)}.pc-f .cad-in{width:100%}
+.pc-res{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px;align-items:start}.pc-kpis{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:10px}.pc-kpis div{flex:1 1 140px;border:1px solid var(--line,#e3e6ea);border-radius:12px;padding:10px 14px;display:grid}.pc-kpis small{color:var(--muted,#5b6570)}.pc-kpis b{font-size:28px;line-height:1.1}.pc-kpis .hi{background:#fff1e6;border-color:#f3b183}.pc-kpis .hi b{color:#c2540c}
+.pc-svg{width:100%;height:auto;max-width:560px;display:block}.pc-det{margin:0;padding-left:18px;display:grid;gap:6px}.pc-lg{display:inline-block;width:12px;height:12px;border-radius:2px;vertical-align:-1px;margin:0 2px 0 6px}.pc-lg.a{background:#ee7a2c}.pc-lg.b{background:#f6a86a}
+@media (max-width:760px){.pc-res{grid-template-columns:1fr}}
 .cad-add{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 16px}
 .chapa-box{border:1px dashed #e0a800;border-radius:12px;padding:12px;background:#fffbea;display:grid;gap:8px}.chapa-box h3{margin:0;font-size:16px;display:flex;gap:8px;align-items:center}
 .chapa-l li{opacity:.92}.grip.off{cursor:default;background:#fff3bf}.chapabtn{background:#fff3bf!important;color:#8a6100!important;border-color:#e0a800!important;white-space:nowrap}
@@ -531,7 +535,7 @@ const saveLocal = () => { try { localStorage.setItem(LKEY, JSON.stringify({maqui
 const loadLocal = () => { try { const d = JSON.parse(localStorage.getItem(LKEY)||"null"); if (d) Object.assign(S, d); } catch(e){} };
 function goLocal(){ local = true; db = null; canEdit = true; canWrite = true; dbState = "local"; loadLocal();
   document.getElementById("who").innerHTML = `<span class="pill">Neste computador</span>`; render(); }
-const UI = { maq:null, inicio:null, q:"", cMaq:"", cDia:"", cMes:"", showDone:false, dPer:15, gDia:"", gOp:"", gDet:false };
+const UI = { maq:null, inicio:null, q:"", cMaq:"", cDia:"", cMes:"", showDone:false, dPer:15, gDia:"", gOp:"", gDet:false, pal:{colada:"nao", base:150} };
 try { const s = JSON.parse(localStorage.getItem("triapack-ui")||"{}"); Object.assign(UI, s, {q:""}); } catch(e){}
 const saveUI = () => { try { localStorage.setItem("triapack-ui", JSON.stringify({maq:UI.maq,cMaq:UI.cMaq})); } catch(e){} };
 
@@ -2163,14 +2167,70 @@ function viewPallets(){
   const ondasOP = [...new Set(S.pedidos.map(p=>String(p.onda||"").trim().toUpperCase()).filter(Boolean))].filter(t=>!ond.some(o=>String(o.tipo||"").trim().toUpperCase()===t)).sort();
   return `<div class="head"><div><h1>Cálculo de pallets</h1><p class="sub">Cadastros usados no cálculo. Todas as medidas em milímetros (mm).${ro?" Só o programador altera.":""}</p></div></div>
   <section class="panel" style="padding:0;margin-bottom:16px"><div class="grp-h"><b>Pallets</b> <span class="sub" style="margin:0">${pal.length} cadastrado${pal.length===1?"":"s"}</span></div>
-    <div class="scroll"><table class="cadtab"><thead><tr><th>Nome</th><th class="num">Largura (L)</th><th class="num">Comprimento (C)</th><th class="num">Altura máxima</th>${ro?"":"<th></th>"}</tr></thead><tbody>
-    ${pal.map(p=>`<tr><td>${inp(p.id,"nome",p.nome,"t","Ex.: PBR",160)}</td><td class="num">${inp(p.id,"larg",p.larg,"n","1000")}</td><td class="num">${inp(p.id,"comp",p.comp,"n","1200")}</td><td class="num">${inp(p.id,"altMax",p.altMax,"n","1500")}</td>${ro?"":`<td><button class="small" data-delcad="${esc(p.id)}" title="Apagar">✕</button></td>`}</tr>`).join("") || `<tr><td colspan="5" class="sub">Nenhum pallet cadastrado.</td></tr>`}
+    <div class="scroll"><table class="cadtab"><thead><tr><th>Nome</th><th class="num">Largura (L)</th><th class="num">Comprimento (C)</th><th class="num">Altura máxima (com o pallet)</th><th class="num">Altura do pallet</th>${ro?"":"<th></th>"}</tr></thead><tbody>
+    ${pal.map(p=>`<tr><td>${inp(p.id,"nome",p.nome,"t","Ex.: PBR",160)}</td><td class="num">${inp(p.id,"larg",p.larg,"n","1000")}</td><td class="num">${inp(p.id,"comp",p.comp,"n","1200")}</td><td class="num">${inp(p.id,"altMax",p.altMax,"n","1500")}</td><td class="num">${inp(p.id,"altBase",p.altBase==null?150:p.altBase,"n","150")}</td>${ro?"":`<td><button class="small" data-delcad="${esc(p.id)}" title="Apagar">✕</button></td>`}</tr>`).join("") || `<tr><td colspan="6" class="sub">Nenhum pallet cadastrado.</td></tr>`}
     </tbody></table></div>${ro?"":`<div class="cad-add"><button class="btn-ico" data-act="novoPallet">+ Adicionar pallet</button></div>`}</section>
   <section class="panel" style="padding:0;margin-bottom:16px"><div class="grp-h"><b>Ondas</b> <span class="sub" style="margin:0">tipo da onda e espessura da chapa</span></div>
     <div class="scroll"><table class="cadtab"><thead><tr><th>Tipo da onda</th><th class="num">Espessura (mm)</th><th class="num">Espessura colada (x2)</th>${ro?"":"<th></th>"}</tr></thead><tbody>
     ${ond.map(o=>`<tr><td>${inp(o.id,"tipo",o.tipo,"t","Ex.: B, C, BC",160)}</td><td class="num">${inp(o.id,"esp",o.esp,"n","3,0")}</td><td class="num mono">${Number(o.esp)>0 ? String(+(Number(o.esp)*2).toFixed(2)).replace(".",",")+" mm" : "—"}</td>${ro?"":`<td><button class="small" data-delcad="${esc(o.id)}" title="Apagar">✕</button></td>`}</tr>`).join("") || `<tr><td colspan="4" class="sub">Nenhuma onda cadastrada.</td></tr>`}
     </tbody></table></div>${ro?"":`<div class="cad-add"><button class="btn-ico" data-act="novaOnda">+ Adicionar onda</button>${ondasOP.length?` <span class="sub" style="margin:0">Ondas das OPs ainda sem cadastro: ${ondasOP.map(t=>`<button class="small" data-ondaop="${esc(t)}">${esc(t)}</button>`).join(" ")}</span>`:""}</div>`}</section>
-  <section class="panel"><h2 style="margin:0 0 6px">Cálculo</h2><p class="sub" style="margin:0">O cálculo do arranjo (caixas por camada, camadas e total por pallet) entra assim que as regras forem confirmadas. Ele vai usar: medida da caixa, caixa colada (Sim = espessura x 2), onda e o pallet escolhido.</p></section>`;
+  ${calcPalletHtml(pal, ond)}`;
+}
+/* melhor arranjo de retângulos a×b numa área W×H (pode girar; cortes guilhotina) */
+function arranjoPallet(W, H, a, b){
+  W = Math.floor(W); H = Math.floor(H); a = Math.round(a); b = Math.round(b);
+  if (!(W>0 && H>0 && a>0 && b>0)) return {n:0, rects:[]};
+  const pts = L => { const s = new Set(); for (let i=0;i*a<=L;i++) for (let j=0;i*a+j*b<=L;j++) s.add(i*a+j*b); return [...s].filter(x=>x>0).sort((x,y)=>x-y); };
+  const PX = pts(W), PY = pts(H); const memo = new Map();
+  const f = (w, h) => { const k = w*100000+h; const m = memo.get(k); if (m) return m;
+    const ub = Math.floor(w*h/(a*b)); const g0 = Math.floor(w/a)*Math.floor(h/b), g1 = Math.floor(w/b)*Math.floor(h/a);
+    let best = g0>=g1 ? {n:g0, t:"g", o:0} : {n:g1, t:"g", o:1}; memo.set(k, best);
+    if (best.n < ub){ for (const x of PX){ if (x*2 > w) break; const n = f(x,h).n + f(w-x,h).n; if (n > best.n){ best = {n, t:"v", x}; if (n>=ub) break; } }
+      if (best.n < ub) for (const y of PY){ if (y*2 > h) break; const n = f(w,y).n + f(w,h-y).n; if (n > best.n){ best = {n, t:"h", y}; if (n>=ub) break; } } }
+    memo.set(k, best); return best; };
+  const rects = []; const monta = (x0, y0, w, h) => { const r = f(w,h); if (!r.n) return;
+    if (r.t==="g"){ const cw = r.o ? b : a, ch = r.o ? a : b; for (let i=0;i<Math.floor(w/cw);i++) for (let j=0;j<Math.floor(h/ch);j++) rects.push({x:x0+i*cw, y:y0+j*ch, w:cw, h:ch, g:r.o}); }
+    else if (r.t==="v"){ monta(x0, y0, r.x, h); monta(x0+r.x, y0, w-r.x, h); } else { monta(x0, y0, w, r.y); monta(x0, y0+r.y, w, h-r.y); } };
+  const tot = f(W,H); monta(0,0,W,H); return {n:tot.n, rects};
+}
+function calcPalletHtml(pal, ond){
+  const P = UI.pal; const pl = pal.find(x=>x.id===P.pallet) || pal.find(x=>x.larg>0 && x.comp>0) || null; if (pl && !P.pallet) P.pallet = pl.id;
+  const on = ond.find(x=>x.id===P.onda) || ond.find(x=>Number(String(x.esp||"").replace(",","."))>0) || null; if (on && !P.onda) P.onda = on.id;
+  const num = v => { const n = Number(String(v==null?"":v).replace(",",".")); return n>0 ? n : 0; };
+  const base = P.base!=null && P.base!=="" ? num(P.base) : (pl && pl.altBase!=null ? num(pl.altBase) : 150);
+  const esp = on ? num(on.esp) * (P.colada==="sim" ? 2 : 1) : 0;
+  const C = num(P.c), L = num(P.l);
+  const ops = S.pedidos.filter(p=>!(S.apont[p.id]&&S.apont[p.id].feito)).sort((a,b)=>String(opN(a)).localeCompare(String(opN(b))));
+  const f = (lab, html) => `<label class="pc-f"><span>${lab}</span>${html}</label>`;
+  const sel = (id, opts, v) => `<select class="cad-in pc-in" id="${id}">${opts.map(([val,l])=>`<option value="${esc(val)}" ${String(val)===String(v||"")?"selected":""}>${esc(l)}</option>`).join("")}</select>`;
+  const nin = (id, v, ph) => `<input class="cad-in pc-in" id="${id}" type="number" inputmode="decimal" step="any" min="0" value="${esc(v==null?"":v)}" placeholder="${esc(ph||"")}">`;
+  let res = `<p class="sub" style="margin:0">Preencha o pallet, a medida da caixa e a onda para ver o resultado.</p>`;
+  if (!pal.length || !ond.length) res = `<p class="sub" style="margin:0">Cadastre pelo menos um pallet e uma onda acima.</p>`;
+  else if (pl && C>0 && L>0 && esp>0){
+    const W = num(pl.comp), H = num(pl.larg); const r = arranjoPallet(W, H, C, L);
+    const util = num(pl.altMax) - base; const cam = util>0 ? Math.floor(util / esp) : 0; const tot = r.n * cam;
+    const area = r.n ? Math.round(r.n*C*L/(W*H)*100) : 0; const altCarga = base + cam*esp;
+    const qtd = num(P.qtd); const nPal = qtd && tot ? Math.ceil(qtd/tot) : 0; const ultimo = nPal ? qtd - (nPal-1)*tot : 0;
+    const svgW = 520, sc = svgW / Math.max(W,H); const vw = W*sc, vh = H*sc;
+    const svg = `<svg class="pc-svg" viewBox="-2 -2 ${vw+4} ${vh+4}" role="img" aria-label="Arranjo de ${r.n} caixas por camada"><rect x="0" y="0" width="${vw}" height="${vh}" fill="#f3e6d5" stroke="#9a7b55" stroke-width="2"/>
+      ${r.rects.map(q=>`<rect x="${q.x*sc+1}" y="${q.y*sc+1}" width="${Math.max(1,q.w*sc-2)}" height="${Math.max(1,q.h*sc-2)}" rx="2" fill="${q.g?"#f6a86a":"#ee7a2c"}" stroke="#7a3a0e" stroke-width="1"/>`).join("")}</svg>`;
+    res = r.n ? `<div class="pc-res">
+      <div class="pc-kpis"><div><small>Caixas por camada</small><b>${fmtN(r.n)}</b></div><div><small>Camadas</small><b>${fmtN(cam)}</b></div><div class="hi"><small>Total por pallet</small><b>${fmtN(tot)}</b></div>${nPal?`<div><small>Pallets para ${fmtN(qtd)} cx</small><b>${fmtN(nPal)}</b></div>`:""}</div>
+      <div class="pc-draw">${svg}<p class="sub" style="margin:6px 0 0">Vista de cima do pallet ${esc(pl.nome||"")} (${fmtN(W)} x ${fmtN(H)} mm). <span class="pc-lg a"></span> caixa ${fmtN(C)} x ${fmtN(L)} · <span class="pc-lg b"></span> caixa girada</p></div>
+      <ul class="pc-det"><li>Espessura por caixa: <b>${String(+esp.toFixed(2)).replace(".",",")} mm</b> (${esc(on.tipo||"")}${P.colada==="sim"?", colada x2":""})</li><li>Altura útil: ${fmtN(num(pl.altMax))} − ${fmtN(base)} do pallet = <b>${fmtN(util)} mm</b></li><li>Altura da carga com o pallet: <b>${fmtN(Math.round(altCarga))} mm</b></li><li>Aproveitamento da área do pallet: <b>${area}%</b></li>${nPal?`<li>${nPal>1?`${fmtN(nPal-1)} pallet${nPal-1===1?"":"s"} com ${fmtN(tot)} cx e o último com ${fmtN(ultimo)} cx`:`1 pallet com ${fmtN(qtd)} cx`}</li>`:""}</ul></div>`
+      : `<div class="notice warn">A caixa (${fmtN(C)} x ${fmtN(L)} mm) não cabe no pallet ${esc(pl.nome||"")} (${fmtN(W)} x ${fmtN(H)} mm) sem passar da borda.</div>`;
+  }
+  return `<section class="panel"><h2 style="margin:0 0 4px">Cálculo do pallet</h2><p class="sub" style="margin:0 0 12px">Mostra quantas caixas vão por pallet no melhor arranjo. A medida é da caixa como ela fica deitada no pallet (colada e fechada, ou a chapa). As caixas podem ser giradas na camada e não passam da borda.</p>
+    <div class="pc-form">
+      ${f("Preencher com uma OP (opcional)", sel("pcOp", [["","—"]].concat(ops.map(p=>[p.id, `${opN(p)} · ${p.descricao||""} · ${p.maquina}`])), P.op))}
+      ${f("Pallet", sel("pcPal", pal.map(x=>[x.id, `${x.nome||"Sem nome"} · ${fmtN(x.larg||0)} x ${fmtN(x.comp||0)}`]), P.pallet))}
+      ${f("Altura do pallet (mm)", nin("pcBase", P.base!=null&&P.base!==""?P.base:(pl&&pl.altBase!=null?pl.altBase:150), "150"))}
+      ${f("Caixa: comprimento (mm)", nin("pcC", P.c, "Ex.: 600"))}
+      ${f("Caixa: largura (mm)", nin("pcL", P.l, "Ex.: 400"))}
+      ${f("Caixa colada?", sel("pcCol", [["nao","Não (espessura x 1)"],["sim","Sim (espessura x 2)"]], P.colada))}
+      ${f("Onda", sel("pcOnda", (ond.map(x=>[x.id, `${x.tipo||"Sem tipo"} · ${String(x.esp||0).replace(".",",")} mm`])), P.onda))}
+      ${f("Quantidade (cx, opcional)", nin("pcQtd", P.qtd, "Ex.: 5000"))}
+    </div><div id="pcRes">${res}</div></section>`;
 }
 const ROUTES = {inicio:viewInicio, gantt:viewGantt, vendas:viewVendas, indicadores:viewIndicadores, produzidas:viewProduzidas, sequencia:viewSequencia, consulta:viewConsulta, maquinas:viewMaquinas, calendario:viewCalendario, pallets:viewPallets};
 function route(){ const h = location.hash.replace("#","").split("/")[0]; return ROUTES[h] ? h : "inicio"; }
@@ -2195,7 +2255,7 @@ let rt = null; const schedule = () => { clearTimeout(rt); rt = setTimeout(render
 /* ---------- eventos ---------- */
 app.addEventListener("click", async e => {
   const b = e.target.closest("button"); if (!b) return;
-  if (b.dataset.act==="novoPallet" && canEdit){ const id = "pallet__"+Date.now().toString(36); await salvarCad(id, {nome:"", larg:null, comp:null, altMax:null, criado:new Date().toISOString()}); render(); const i = app.querySelector(`[data-cad="${id}"][data-campo="nome"]`); if (i) i.focus(); return; }
+  if (b.dataset.act==="novoPallet" && canEdit){ const id = "pallet__"+Date.now().toString(36); await salvarCad(id, {nome:"", larg:null, comp:null, altMax:null, altBase:150, criado:new Date().toISOString()}); render(); const i = app.querySelector(`[data-cad="${id}"][data-campo="nome"]`); if (i) i.focus(); return; }
   if (b.dataset.act==="novaOnda" && canEdit){ const id = "onda__"+Date.now().toString(36); await salvarCad(id, {tipo:"", esp:null, criado:new Date().toISOString()}); render(); const i = app.querySelector(`[data-cad="${id}"][data-campo="tipo"]`); if (i) i.focus(); return; }
   if (b.dataset.ondaop && canEdit){ const id = "onda__"+Date.now().toString(36); await salvarCad(id, {tipo:b.dataset.ondaop, esp:null, criado:new Date().toISOString()}); render(); const i = app.querySelector(`[data-cad="${id}"][data-campo="esp"]`); if (i) i.focus(); return; }
   if (b.dataset.delcad && canEdit){ if (b.dataset.sure){ apagarCad(b.dataset.delcad); return; } b.dataset.sure = "1"; b.textContent = "Apagar?"; b.classList.add("danger"); setTimeout(()=>{ if (b.isConnected){ delete b.dataset.sure; b.textContent = "✕"; b.classList.remove("danger"); } }, 3000); return; }
@@ -2296,8 +2356,19 @@ document.getElementById("viewer").addEventListener("click", e => { const v=docum
 app.addEventListener("submit", e => { if (e.target.id==="vcF"){ e.preventDefault(); const i=document.getElementById("vcIn"); vPerguntar(i.value); } });
 app.addEventListener("input", e => { if (e.target.id==="q"){ UI.q=e.target.value; schedule(); } if (e.target.id==="vQ"){ UI.vQ=e.target.value; schedule(); } });
 app.addEventListener("focusout", e => { if (renderAdiado && e.target.classList && e.target.classList.contains("cad-in")) setTimeout(()=>{ const ae = document.activeElement; if (!(ae && ae.classList && ae.classList.contains("cad-in"))) render(); }, 0); });
+app.addEventListener("input", e => { const t = e.target; if (t.classList && t.classList.contains("pc-in") && t.tagName==="INPUT") calcPalletCampo(t, false); });
+function calcPalletCampo(t, total){
+  const P = UI.pal; const map = {pcPal:"pallet", pcBase:"base", pcC:"c", pcL:"l", pcCol:"colada", pcOnda:"onda", pcQtd:"qtd", pcOp:"op"}; const k = map[t.id]; if (!k) return;
+  P[k] = t.value; if (k==="pallet") P.base = null;
+  if (k==="op"){ const p = S.pedidos.find(x=>x.id===t.value); if (p){ if (p.chComp) P.c = p.chComp; if (p.chLarg) P.l = p.chLarg; P.qtd = saldo(p) || p.quantidade || "";
+      const o = cadL("onda").find(x=>String(x.tipo||"").trim().toUpperCase()===String(p.onda||"").trim().toUpperCase()); if (o) P.onda = o.id; else if (p.onda) toast(`A onda ${p.onda} da OP ainda não está cadastrada.`, true); }
+    total = true; }
+  if (total){ t.blur(); render(); return; }
+  const sec = document.getElementById("pcRes"); if (sec){ const tmp = document.createElement("div"); tmp.innerHTML = calcPalletHtml(cadL("pallet"), cadL("onda")); const r = tmp.querySelector("#pcRes"); if (r) sec.replaceWith(r); }
+}
 app.addEventListener("change", e => {
   const t=e.target;
+  if (t.classList && t.classList.contains("pc-in")){ calcPalletCampo(t, t.tagName==="SELECT"); return; }
   if (t.dataset && t.dataset.cad && canEdit){ const id = t.dataset.cad, c = t.dataset.campo; const v = {...(S.cad[id]||{})};
     /* lê a linha inteira da tela (evita perder o que foi digitado antes de o banco devolver) */
     for (const i of app.querySelectorAll(`[data-cad="${CSS.escape(id)}"]`)) v[i.dataset.campo] = i.type==="number" ? (i.value==="" ? null : Number(String(i.value).replace(",","."))) : i.value.trim();
